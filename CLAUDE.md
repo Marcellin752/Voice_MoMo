@@ -42,7 +42,7 @@ Run from the stated directory.
 
 - Backend `apps/backend`: `npx tsc --noEmit` (typechecks `src/` only — `legacy/` is not
   typechecked) and `npm test` (Jest, 30 tests: `src/` plus the legacy OTP and PIN-login flow).
-- NLP `apps/nlp`: `venv/bin/python -m pytest -q -p no:cacheprovider tests/` (57 tests). `tests/conftest.py`
+- NLP `apps/nlp`: `venv/bin/python -m pytest -q -p no:cacheprovider tests/` (74 tests). `tests/conftest.py`
   sets a test `JWT_SECRET` and a dummy `GEMINI_API_KEY` by default, so the real key in `apps/nlp/.env`
   is never used (the tests still make outbound requests, with the dummy key). The service itself needs
   `JWT_SECRET` (same value as the backend) and refuses to start without it; the mock endpoints
@@ -187,7 +187,7 @@ Reference tasks/decisions by ID instead of restating them. Mark uncertain facts 
 
 ## Known hazards (unresolved — do not copy or extend; fix only under an approved plan)
 
-Open defects exist in auth (no attempt limits, `/ai/parse` unauthenticated), PIN handling, the `/ai/parse` Gemini client (key in URL),
+Open defects exist in auth (no attempt limits), PIN handling, the `/ai/parse` Gemini client (key in URL),
 success reporting and storage — full list, evidence and completion criteria in `TODO.md` (T-001…).
 Fixes are staged per phase because demos may depend on some of them. Don't build on these
 patterns, and don't "fix" them opportunistically.

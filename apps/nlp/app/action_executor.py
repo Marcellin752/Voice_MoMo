@@ -73,7 +73,8 @@ class ActionExecutor:
         self.cache = get_transaction_cache()
         self.backend = get_backend_client()
         self.default_country = _os.getenv("DEFAULT_COUNTRY", "BJ")
-        # Balance simulée (utilisée uniquement si BACKEND_ACTION_URL non configuré)
+        # Données fictives des endpoints de test uniquement (ENABLE_TEST_ENDPOINTS) : ne jamais s'en
+        # servir pour accepter, refuser ou annoncer une opération. Le vrai solde est chez MTN.
         self.users_db = {
             "default": {
                 "balance": 50000,
@@ -173,8 +174,29 @@ class ActionExecutor:
                 },
             )
         except Exception as exc:
-            logger.warning(f"Backend call failed ({exc}), falling back to simulation")
+            logger.warning(f"Backend call failed ({exc}), delegating to the device")
             return None
+
+    def _delegate_to_device(
+        self,
+        intent: str,
+        label: str,
+        data: Dict[str, Any],
+        transaction_id: Optional[str] = None,
+    ) -> "ActionResult":
+        """
+        Aucune opération n'a été exécutée ici : c'est l'app mobile qui lance l'USSD sur la SIM.
+        success=True signifie « demande acceptée, à poursuivre sur le téléphone », PAS « argent envoyé ».
+        """
+        if transaction_id:
+            self.cache.confirm(transaction_id)
+        return ActionResult(
+            success=True,
+            intent=intent,
+            message=f"{label} : l'opération se poursuit sur votre téléphone.",
+            transaction_id=transaction_id,
+            data={**data, "executed": False},
+        )
 
     def execute(
         self,
@@ -374,17 +396,6 @@ class ActionExecutor:
                 message="Destinataire non spécifié"
             )
         
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        balance = user.get("balance", 0)
-        
-        # Vérifier les fonds
-        if balance < amount_value:
-            return ActionResult(
-                success=False,
-                intent=Intent.TRANSFER.value,
-                message=f"Solde insuffisant. Solde actuel: {format_amount_for_tts(balance)} XOF"
-            )
-        
         if needs_confirmation:
             # Mettre en cache la transaction en attente de confirmation
             tx_id = self.cache.add(
@@ -423,17 +434,11 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        # Simulation locale
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        user["balance"] = user.get("balance", 0) - amount
-        if transaction_id:
-            self.cache.confirm(transaction_id)
-        return ActionResult(
-            success=True,
-            intent=Intent.TRANSFER.value,
-            message=f"Transfert de {format_amount_for_tts(amount)} francs CFA vers {format_recipient_for_tts(recipient)} réussi.",
-            transaction_id=transaction_id,
-            data={"amount": amount, "recipient": recipient},
+        return self._delegate_to_device(
+            Intent.TRANSFER.value,
+            f"Transfert de {format_amount_for_tts(amount)} francs CFA vers {format_recipient_for_tts(recipient)}",
+            {"amount": amount, "recipient": recipient},
+            transaction_id,
         )
     
     def _handle_deposit(
@@ -496,16 +501,11 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        if transaction_id:
-            self.cache.confirm(transaction_id)
-        msg = (
-            f"Dépôt de {format_amount_for_tts(amount)} francs CFA sur le compte de {format_recipient_for_tts(recipient)} effectué."
-            if recipient else
-            f"Dépôt de {format_amount_for_tts(amount)} francs CFA effectué."
-        )
-        return ActionResult(
-            success=True, intent=Intent.DEPOSIT.value, message=msg,
-            transaction_id=transaction_id, data={"amount": amount, "recipient": recipient},
+        label = f"Dépôt de {format_amount_for_tts(amount)} francs CFA"
+        if recipient:
+            label += f" sur le compte de {format_recipient_for_tts(recipient)}"
+        return self._delegate_to_device(
+            Intent.DEPOSIT.value, label, {"amount": amount, "recipient": recipient}, transaction_id
         )
     
     def _handle_recharge(
@@ -566,14 +566,11 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        user["balance"] = user.get("balance", 0) - amount
-        if transaction_id:
-            self.cache.confirm(transaction_id)
-        return ActionResult(
-            success=True, intent=Intent.WITHDRAW.value,
-            message=f"Retrait de {format_amount_for_tts(amount)} francs CFA autorisé. Présentez-vous au guichet le plus proche.",
-            transaction_id=transaction_id, data={"amount": amount},
+        return self._delegate_to_device(
+            Intent.WITHDRAW.value,
+            f"Retrait de {format_amount_for_tts(amount)} francs CFA",
+            {"amount": amount},
+            transaction_id,
         )
 
     def _execute_recharge(self, user_id: str, amount: float, transaction_id: Optional[str] = None) -> ActionResult:
@@ -582,14 +579,11 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        user["balance"] = user.get("balance", 0) - amount
-        if transaction_id:
-            self.cache.confirm(transaction_id)
-        return ActionResult(
-            success=True, intent=Intent.RECHARGE.value,
-            message=f"Recharge de {format_amount_for_tts(amount)} francs CFA effectuée sur votre téléphone.",
-            transaction_id=transaction_id, data={"amount": amount},
+        return self._delegate_to_device(
+            Intent.RECHARGE.value,
+            f"Recharge de {format_amount_for_tts(amount)} francs CFA",
+            {"amount": amount},
+            transaction_id,
         )
     
     def _handle_airtime(
@@ -661,20 +655,17 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        user["balance"] = user.get("balance", 0) - amount
-        if transaction_id:
-            self.cache.confirm(transaction_id)
         if "gab" in airtime_type:
             forfait_name = "retrait GAB UBA"
         elif "gopack" in airtime_type:
             forfait_name = f"Go Pack {airtime_type.split('-')[1]}"
         else:
             forfait_name = f"Forfait internet {airtime_type.split('-')[1]}"
-        return ActionResult(
-            success=True, intent=airtime_type,
-            message=f"Achat du {forfait_name} de {format_amount_for_tts(amount)} francs CFA accepté.",
-            transaction_id=transaction_id, data={"amount": amount, "airtime_type": airtime_type},
+        return self._delegate_to_device(
+            airtime_type,
+            f"Achat du {forfait_name} de {format_amount_for_tts(amount)} francs CFA",
+            {"amount": amount, "airtime_type": airtime_type},
+            transaction_id,
         )
     
     def _handle_bill_payment(
@@ -739,14 +730,11 @@ class ActionExecutor:
         if backend_result:
             return backend_result
 
-        user = self.users_db.get(user_id) or self.users_db["default"]
-        user["balance"] = user.get("balance", 0) - amount
-        if transaction_id:
-            self.cache.confirm(transaction_id)
-        return ActionResult(
-            success=True, intent=Intent.BILL_PAYMENT.value,
-            message=f"Paiement de votre {service_type} de {format_amount_for_tts(amount)} francs CFA accepté.",
-            transaction_id=transaction_id, data={"amount": amount, "service": service_type},
+        return self._delegate_to_device(
+            Intent.BILL_PAYMENT.value,
+            f"Paiement de votre {service_type} de {format_amount_for_tts(amount)} francs CFA",
+            {"amount": amount, "service": service_type},
+            transaction_id,
         )
     
     def _handle_help(self) -> ActionResult:

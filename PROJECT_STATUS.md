@@ -3,7 +3,7 @@
 **CURRENT STATE only.** History → `SESSION_LOG.md` / `CHANGELOG.md`. Work items → `TODO.md`. Rationale → `DECISIONS.md`.
 Architecture → `CLAUDE.md` §Architecture (not repeated here). Scope/spec → `docs/CAHIER_DES_CHARGES.md`.
 
-**Last updated:** 2026-10-31
+**Last updated:** 2026-12-29 (NLP items only; the rest dates from 2026-10-31 and predates the November sessions — see `SESSION_LOG.md`)
 **Baseline:** the audit and every finding below were established on the clone at `03f977fe` (2026-09-03). On 2026-10-31 `origin/main` (`3696121`, 3 commits of 2026-09-12) was merged into `main` (merge commit `7020529a`, pushed the same day) together with the security fixes of this series. The merged upstream code (secure PIN keypad, voice biometrics, deep USSD codes, dual-SIM, Linka fees/SMS) was **reviewed at diff level only**; findings marked *upstream* describe it, and re-validation of the PIN, success-reporting and storage findings against the merged tree is still open (T-011).
 **Evidence labels:** **[Ran]** executed · **[Read]** read in source · **[Claimed]** stated in a doc/commit, not verified · **[Unknown]**.
 
@@ -55,9 +55,9 @@ French only; Android only; MTN-Bénin senders only (`utils/authUser.ts`); intern
 
 ## Critical technical risks
 1. **T-001 / T-068** The OTP `000000` bypass, the OTP-in-response and the default-PIN login (`0000`) are fixed in `origin/main` (pushed 2026-10-31, **deployment not verified**; ADR-0015, ADR-0016). Production stays exposed until the new code is deployed, and the code is public. Remaining auth hardening: attempt limits (T-005).
-2. **T-002** Fixed in `origin/main` (pushed 2026-10-31, **deployment not verified**; ADR-0017): the NLP test endpoints are off by default and the service refuses to start without `JWT_SECRET`. Remaining NLP exposure: `/ai/parse` unauthenticated (T-016), shared in-memory user store (T-050).
+2. **T-002** Fixed in `origin/main` (pushed 2026-10-31, **deployment not verified**; ADR-0017): the NLP test endpoints are off by default and the service refuses to start without `JWT_SECRET`. Remaining NLP exposure: `/ai/parse` unauthenticated on `main` (fixed on `feature/nlp-stabilisation`, T-016), shared in-memory user store (T-050).
 3. **T-003** PIN handling: local clone uploaded dictated PIN audio; native code logs USSD strings incl. a live-balance PIN (still in upstream plugin).
-4. **T-007** Failures can be reported as success (matters most for the target users).
+4. **T-007** Failures can be reported as success (matters most for the target users). NLP part fixed on `feature/nlp-stabilisation`; backend and mobile parts open.
 5. **T-010** No test/CI gate on live paths, so none of the fixes can ship safely yet.
 6. **T-031 / T-032 / T-033** Transfer outcome handling (financial audit 2026-10-31): a 45 s timeout tells the user to retry while the transfer may have gone through; no record of initiated transfers exists anywhere; "confirmation" is any MTN-looking SMS (spoofable, not tied to the transfer). Real money moves only on the handset via MTN, so there is no payment-provider/webhook/refund layer to audit.
 7. **T-043 / T-044 / T-006** Database (audit 2026-10-31): the schema depends on bootstrap order (three sources); bearer JWTs and OTPs are stored in plaintext; no explicit index, `CHECK`, backup or restore procedure exists; in RAM-fallback mode a restarted process can reuse a user id that an old token still carries. The real databases were not inspected (live access was not available — see `SESSION_LOG.md`).

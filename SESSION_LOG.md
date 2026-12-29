@@ -233,3 +233,11 @@ Entry template: **Date · Objective · Work completed · Files modified · Decis
 - **Verified after push [Ran]:** `GET https://voice-momo-backend-2qy2.onrender.com/installer/` → 200 (page FR) ; `/installer/qr.png` → 200 ; release `village-2026` APK → 302 download. GitHub Pages reste optionnel (Settings → Pages → GitHub Actions).
 - **Outstanding:** `SHOW_OTP_WHEN_SMS_FAILS` sur Render (teammate) ; imprimer le QR ; test téléphone stand avant ouverture.
 - **Recommended next action:** imprimer `docs/installer/print-qr.html`, installer l’APK `village-2026` sur les 2–3 téléphones du stand, cocher la checklist dans `docs/BUILD_APK.md`.
+
+## 2026-12-29 — NLP stabilisation: false success, fictitious balance, `/ai/parse`
+- **Objective:** split agreed with the teammate (who takes backend, mobile and integrations; the owner takes the AI part). First step of the AI part: T-007 (NLP side) and T-016 (`/ai/parse`).
+- **Baseline:** `main` = `origin/main` = `7c95d1f0`; local branch `feature/nlp-stabilisation`.
+- **Work completed:** `action_executor.py` (`_delegate_to_device`: neutral message, `data.executed=false`; `success=true` kept because the app launches the USSD on it; fictitious balance check and debits removed), `fallback.py` (no invented balance), `main.py` (JWT on `/ai/parse`).
+- **Tests executed:** 16 of the 17 new tests failed on the previous code; afterwards the NLP suite gives **74 passed** (27 + 10 + 20 + 17, files run in parallel) **[Ran]**. The five existing `/ai/parse` tests now send a token. Backend and mobile untouched, not re-run after this change. Nothing tested on a device or on Render.
+- **Outstanding:** backend must forward the user's token to `/ai/parse` (T-016); backend and mobile parts of T-007; Fon model comparison, decision planned on 2026-12-31. The root `CAHIER_DES_CHARGES.md` (untracked) is identical to `docs/CAHIER_DES_CHARGES.md`; the updated version is to be requested from the teammate.
+- **Recommended next action:** owner reviews the diff and decides on the commit; then start the Fon model comparison.

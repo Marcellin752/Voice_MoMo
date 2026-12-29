@@ -40,7 +40,7 @@ app = FastAPI(
     5. Action exécutée & résultat retourné
     
     ### Authentification:
-    - Tous les endpoints (sauf /ai/parse, /health) nécessitent JWT
+    - Tous les endpoints (sauf /health, /api/health) nécessitent JWT
     - Format: `Authorization: Bearer <token>`
     - Générer token: GET /api/auth/token?user_id=xxx
     """,
@@ -340,7 +340,8 @@ async def sync_contacts(request: Request, payload: ContactsSyncRequest):
     return {"success": True, "synced": len(saved_contacts)}
 
 @app.post("/ai/parse", response_model=ParseCommandResponse)
-async def parse_command(payload: ParseCommandRequest) -> ParseCommandResponse:
+async def parse_command(request: Request, payload: ParseCommandRequest) -> ParseCommandResponse:
+    await extract_user_from_request(request)
     return await service.parse(payload.text)
 
 
@@ -595,7 +596,7 @@ async def confirm_action(
     2. Frontend affiche la réponse à l'utilisateur (ex: "Confirmer transfert de 5000?")
     3. Utilisateur répond vocalement "Oui"
     4. Frontend appelle POST /api/confirm avec transaction_id
-    5. Action exécutée réellement → solde débité, etc.
+    5. L'app lance l'USSD sur la SIM : ce service n'exécute rien (`data.executed` = false)
     
     **Request**:
     ```json
@@ -608,12 +609,12 @@ async def confirm_action(
     ```json
     {
       "success": true,
-      "message": "Transfert de 5000 francs CFA à Jean réussi",
+      "message": "Transfert de 5000 francs CFA vers Jean : l'opération se poursuit sur votre téléphone.",
       "intent": "transfer",
       "data": {
         "amount": 5000,
         "recipient": "Jean",
-        "new_balance": 45000
+        "executed": false
       }
     }
     ```

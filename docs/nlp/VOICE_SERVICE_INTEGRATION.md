@@ -60,6 +60,7 @@ curl -X POST http://localhost:8000/api/voice-command \
 #### 2️⃣ Commande Texte (Existant)
 ```bash
 curl -X POST http://localhost:8000/ai/parse \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"text": "Envoie 5000 francs à Jean"}'
 ```

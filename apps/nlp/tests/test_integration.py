@@ -150,10 +150,11 @@ def test_voice_command_with_auth(jwt_token, test_audio_file):
         assert "message" in data
 
 
-def test_parse_text_command():
+def test_parse_text_command(jwt_token):
     """Test: Parser un commande texte"""
     response = client.post(
         "/ai/parse",
+        headers={"Authorization": f"Bearer {jwt_token}"},
         json={"text": "Quel est mon solde ?"}
     )
     
@@ -228,10 +229,11 @@ def test_rate_limit_excessive_requests():
 # 📊 TESTS - ACTIONS
 # ===============================================
 
-def test_action_balance():
+def test_action_balance(jwt_token):
     """Test: Récupérer le solde"""
     response = client.post(
         "/ai/parse",
+        headers={"Authorization": f"Bearer {jwt_token}"},
         json={"text": "Montre-moi mon solde"}
     )
     
@@ -240,10 +242,11 @@ def test_action_balance():
     assert data["intent"] == "balance"
 
 
-def test_action_transfer():
+def test_action_transfer(jwt_token):
     """Test: Transfert d'argent (parsing)"""
     response = client.post(
         "/ai/parse",
+        headers={"Authorization": f"Bearer {jwt_token}"},
         json={"text": "Envoie 5000 à Jean"}
     )
     
@@ -253,10 +256,11 @@ def test_action_transfer():
     assert "intent" in data
 
 
-def test_action_recharge():
+def test_action_recharge(jwt_token):
     """Test: Recharge crédit"""
     response = client.post(
         "/ai/parse",
+        headers={"Authorization": f"Bearer {jwt_token}"},
         json={"text": "Recharge mon crédit de 3000"}
     )
     
@@ -265,10 +269,11 @@ def test_action_recharge():
     assert "intent" in data
 
 
-def test_action_help():
+def test_action_help(jwt_token):
     """Test: Aide"""
     response = client.post(
         "/ai/parse",
+        headers={"Authorization": f"Bearer {jwt_token}"},
         json={"text": "Aide"}
     )
     

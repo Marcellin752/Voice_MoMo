@@ -5,6 +5,11 @@ User-oriented, newest first. Categories: **Added · Changed · Fixed · Removed 
 **Provenance:** reconstructed on 2026-10-31 from git commit subjects (the repo has no earlier changelog). Dates are commit dates. Entries describe what the commits say; they were **not re-verified on a device**. There are no semantic versions: CI publishes a debug-APK prerelease per push to `main` (tags `build-N`, last known `build-104` on 2026-09-03). New entries go under **Unreleased**.
 
 ## [Unreleased]
+### Fixed / Security — 2026-12-29, voice service, branch `feature/nlp-stabilisation`, not deployed, not on a device
+- The voice service no longer says an operation is "réussi", "effectué" or "accepté" when it has executed nothing: it says that the operation continues on the phone.
+- Transfers are no longer refused because of a fictitious 50,000 F balance, and that balance is no longer announced.
+- The text-command endpoint `/ai/parse` now requires a signed-in user.
+
 ### Added — 2026-11-15, Village de l’Innovation (distribution)
 - Page d’installation publique (QR) : https://voice-momo-backend-2qy2.onrender.com/installer/ — téléchargement Android, étapes en français, avertissements (pas d’iPhone, sources inconnues, argent réel via USSD). Servie par le backend (`/installer`).
 - Release stable `village-2026` pour l’APK de démo (URL fixe pour le stand) ; checklist stand dans `docs/BUILD_APK.md`.
