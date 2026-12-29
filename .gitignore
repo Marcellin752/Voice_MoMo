@@ -26,3 +26,6 @@ apps/nlp/.pytest_cache/
 apps/nlp/.mypy_cache/
 apps/nlp/.ruff_cache/
 apps/nlp/.cache/
+
+# Comparaison des modèles fon : audio, modèles et environnement locaux (plusieurs Go)
+apps/nlp/fon_eval/
