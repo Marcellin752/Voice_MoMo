@@ -1,13 +1,16 @@
-from fastapi import FastAPI, UploadFile, File, Body, Depends, HTTPException, Request, status
+from fastapi import FastAPI, UploadFile, File, Form, Body, Depends, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 import logging
 import json
-from typing import Optional
+from typing import Literal, Optional
 import io
 
-from app.models import ParseCommandRequest, ParseCommandResponse, ContactsSyncRequest
+from app.models import Intent, ParseCommandRequest, ParseCommandResponse, ParseMetadata, ContactsSyncRequest
 from app.service import CommandParserService
+from app.fon_asr import FonAudioError, FonUnavailable, transcribe_fon
+from app.fon_intent import detect_fon_intent
 from app.entity_normalizer import normalize_parsed_entities
 from app.gemini_rest_service import get_voice_service
 from app.action_executor import get_action_executor
@@ -349,8 +352,44 @@ async def parse_command(request: Request, payload: ParseCommandRequest) -> Parse
 # ENDPOINT AUDIO - TRAITEMENT VOICE COMPLET
 # ============================================================================
 
+FON_NOT_UNDERSTOOD = "Je n'ai pas compris. Répétez votre demande."
+
+
+async def _fon_voice_command(user_id: str, audio_bytes: bytes) -> dict:
+    """Commande en fon : solde uniquement. Tout le reste est « unknown » (l'app fait répéter)."""
+    try:
+        text, confidence = await run_in_threadpool(transcribe_fon, audio_bytes)
+    except FonAudioError as e:
+        logger.warning(f"🎙️ [fon] {e}")
+        text, confidence = "", 0.0
+    except FonUnavailable as e:
+        logger.error(f"❌ [fon] indisponible : {e}")
+        raise HTTPException(status_code=503, detail="La reconnaissance du fon n'est pas disponible.") from e
+
+    intent = detect_fon_intent(text)
+    # Pas de transcription dans les logs : elle peut contenir un numéro de téléphone.
+    logger.info(f"✅ [fon] intent={intent.value}, user_id={user_id}, confidence={confidence}")
+    parsed = ParseCommandResponse(
+        intent=intent,
+        understood_text=text,
+        metadata=ParseMetadata(provider="finanfa", model="finanfa-fon-asr-v6", confidence=confidence),
+    )
+    response = parsed.model_dump(mode="json")
+    if intent == Intent.BALANCE:
+        response.update(executor.execute(user_id=user_id, intent=intent).to_dict())
+    else:
+        response.update(success=False, message=FON_NOT_UNDERSTOOD, requires_confirmation=False,
+                        transaction_id=None, data={})
+    response["language"] = "fon"
+    return response
+
+
 @app.post("/api/voice-command", tags=["🎙️ Voice Processing"])
-async def voice_command(request: Request, audio_file: UploadFile = File(...)) -> Response:
+async def voice_command(
+    request: Request,
+    audio_file: UploadFile = File(...),
+    language: Literal["fr", "fon"] = Form("fr"),
+) -> Response:
     """
     🎙️ **Traiter une commande vocale complète**
     
@@ -360,6 +399,9 @@ async def voice_command(request: Request, audio_file: UploadFile = File(...)) ->
     **Authentification**: Requiert JWT (Authorization: Bearer <token>)
     
     **Input**: Fichier audio (WAV, MP3, WebM, etc.)
+    
+    **Langue**: champ de formulaire optionnel `language` = `fr` (défaut) ou `fon` (solde uniquement ;
+    503 si le modèle fon n'est pas installé). Voir docs/nlp/VOICE_SERVICE_INTEGRATION.md
     
     **Fonctionnalités**:
     - ✅ Reconnaissance vocale (STT) avec Gemini 2.0 Flash
@@ -408,6 +450,12 @@ async def voice_command(request: Request, audio_file: UploadFile = File(...)) ->
         
         logger.info(f"🎙️ Commande vocale reçue pour user_id={user_id}: {audio_file.filename} ({len(audio_bytes)} bytes, format={audio_format})")
         
+        if language == "fon":
+            return Response(
+                content=json.dumps(await _fon_voice_command(user_id, audio_bytes), ensure_ascii=False),
+                media_type="application/json"
+            )
+
         # Convertir WebM en WAV si nécessaire (Gemini STT ne supporte pas WebM)
         if audio_format.lower() in ("webm", "opus"):
             audio_bytes_converted = convert_audio_format(audio_bytes, audio_format, "wav")

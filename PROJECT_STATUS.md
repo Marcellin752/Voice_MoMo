@@ -3,7 +3,7 @@
 **CURRENT STATE only.** History → `SESSION_LOG.md` / `CHANGELOG.md`. Work items → `TODO.md`. Rationale → `DECISIONS.md`.
 Architecture → `CLAUDE.md` §Architecture (not repeated here). Scope/spec → `docs/CAHIER_DES_CHARGES.md`.
 
-**Last updated:** 2026-12-29 (NLP items only; the rest dates from 2026-10-31 and predates the November sessions — see `SESSION_LOG.md`)
+**Last updated:** 2026-12-30 (NLP items only; the rest dates from 2026-10-31 and predates the November sessions — see `SESSION_LOG.md`)
 **Baseline:** the audit and every finding below were established on the clone at `03f977fe` (2026-09-03). On 2026-10-31 `origin/main` (`3696121`, 3 commits of 2026-09-12) was merged into `main` (merge commit `7020529a`, pushed the same day) together with the security fixes of this series. The merged upstream code (secure PIN keypad, voice biometrics, deep USSD codes, dual-SIM, Linka fees/SMS) was **reviewed at diff level only**; findings marked *upstream* describe it, and re-validation of the PIN, success-reporting and storage findings against the merged tree is still open (T-011).
 **Evidence labels:** **[Ran]** executed · **[Read]** read in source · **[Claimed]** stated in a doc/commit, not verified · **[Unknown]**.
 
@@ -30,7 +30,8 @@ Pre-release MVP; **not production-ready**.
 | Backend `legacy/` API (auth, users, ledger mirror) | Live | [Read] |
 | Backend `src/` v1 (BullMQ, Prisma, modem, Socket.IO) | **Dormant**, mock modem on Render, no app caller | [Read]; ADR-0013 |
 | `/api/mmi/*` | Simulated responses, not used by app | [Read]; T-014 |
-| NLP service (Gemini STT+NLU) | Live | [Read]; 54 tests pass |
+| NLP service (Gemini STT+NLU) | Live | [Read]; 98 tests pass on `feature/nlp-stabilisation` [Ran] |
+| Fon balance request (finanfa v6, optional) | On `feature/nlp-stabilisation`, not used by the app, not deployed | 19/23 balance requests understood on unseen voices, 0/44 false [Ran]; no device, no Fon speaker yet (`docs/nlp/EVALUATION_MODELES_FON.md`) |
 | Push notifications | Stub | [Read] |
 | *upstream*: secure PIN keypad, on-device voice biometrics, dual-SIM MTN selection, Linka fees/SMS | Merged into `main` on 2026-10-31; builds and existing tests pass, **behaviour not reviewed or tested on a device** | [Claimed] by commit messages; T-011 |
 

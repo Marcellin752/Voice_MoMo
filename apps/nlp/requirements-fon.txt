@@ -1,0 +1,5 @@
+# Reconnaissance vocale du fon (optionnel, voir app/fon_asr.py). Séparé de requirements.txt :
+# le déploiement Render n'installe que ce dernier.
+ctranslate2==4.9.5
+transformers==5.27.1
+numpy

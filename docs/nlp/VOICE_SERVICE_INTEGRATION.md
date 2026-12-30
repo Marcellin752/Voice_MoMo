@@ -216,3 +216,35 @@ curl -X POST http://localhost:8000/api/voice-command \
 - [Gemini 2.0 Flash Docs](https://ai.google.dev/gemini-2)
 - [FastAPI File Uploads](https://fastapi.tiangolo.com/tutorial/request-files/)
 - [ParseCommandResponse Schema](app/models.py)
+
+## Fon (solde uniquement)
+
+`POST /api/voice-command` accepte un champ de formulaire optionnel `language` : `fr` (défaut, rien ne
+change) ou `fon`. Le modèle finanfa v6 tourne dans le service, sans Gemini. Choix du modèle et limites :
+[EVALUATION_MODELES_FON.md](EVALUATION_MODELES_FON.md).
+
+Côté application, une seule ligne à ajouter à l'envoi : `formData.append('language', 'fon')`.
+
+| Situation | Réponse |
+|---|---|
+| Solde demandé | 200, `success: true`, `intent: "balance"` : l'app lit le solde comme en français |
+| Autre demande (dont transfert), silence, audio illisible | 200, `success: false`, `intent: "unknown"` : l'app fait répéter |
+| Modèle non installé | 503 |
+
+`message` est en français, et `language: "fon"` est renvoyé dans la réponse. Les phrases parlées en fon
+restent à enregistrer et à jouer côté application. Les réponses « oui » / « non » en fon ne sont pas gérées.
+
+Installation (dans `apps/nlp`, avec ffmpeg) :
+
+```bash
+venv/bin/pip install -r requirements-fon.txt
+# modèle : https://huggingface.co/finanfa-tech/finanfa-fon-asr-v6 (248 Mo, CC-BY-SA-4.0)
+FON_ASR_MODEL_DIR=/chemin/du/modele venv/bin/python run_server.py
+```
+
+Tester des enregistrements sans l'application (les fichiers nommés `solde…` doivent être compris, tous
+les autres écartés) :
+
+```bash
+FON_ASR_MODEL_DIR=/chemin/du/modele venv/bin/python scripts/fon_check.py <dossier>
+```

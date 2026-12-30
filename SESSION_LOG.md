@@ -241,3 +241,11 @@ Entry template: **Date · Objective · Work completed · Files modified · Decis
 - **Tests executed:** 16 of the 17 new tests failed on the previous code; afterwards the NLP suite gives **74 passed** (27 + 10 + 20 + 17, files run in parallel) **[Ran]**. The five existing `/ai/parse` tests now send a token. Backend and mobile untouched, not re-run after this change. Nothing tested on a device or on Render.
 - **Outstanding:** backend must forward the user's token to `/ai/parse` (T-016); backend and mobile parts of T-007; Fon model comparison, decision planned on 2026-12-31. The root `CAHIER_DES_CHARGES.md` (untracked) is identical to `docs/CAHIER_DES_CHARGES.md`; the updated version is to be requested from the teammate.
 - **Recommended next action:** owner reviews the diff and decides on the commit; then start the Fon model comparison.
+
+## 2026-12-30 — Fon: model comparison and balance request in the NLP service
+- **Objective:** choose a Fon speech model, then add the balance request in Fon (transfers stay in French).
+- **Work completed:** finanfa v6 selected over mms-300m (`docs/nlp/EVALUATION_MODELES_FON.md`); `app/fon_asr.py`, `app/fon_intent.py`, optional `language` form field on `/api/voice-command`, `requirements-fon.txt` (separate, so the Render build is unchanged), `scripts/fon_check.py`.
+- **Correction:** the first evaluation counted 3 phrases that were not balance requests; the 82 % figure sent to the teammate was replaced.
+- **Tests executed:** NLP **98 passed** (74 + 24) **[Ran]**; real recordings (wav, webm, m4a, silence, a transfer) sent over HTTP to a local server, 5 of 5 as expected, 2.1–2.3 s per command (3.8 s for silence) **[Ran]**; 70 clips from unseen voices: 19/23 balance requests understood, 0/44 other phrases taken for a balance **[Ran]**. Nothing on a phone or on Render; no Fon speaker has checked the phrases.
+- **Outstanding:** T-073 (app side, live test on 2026-12-31).
+- **Recommended next action:** record 3 Fon speakers and run `scripts/fon_check.py`.

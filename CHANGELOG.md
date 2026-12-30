@@ -5,6 +5,9 @@ User-oriented, newest first. Categories: **Added · Changed · Fixed · Removed 
 **Provenance:** reconstructed on 2026-10-31 from git commit subjects (the repo has no earlier changelog). Dates are commit dates. Entries describe what the commits say; they were **not re-verified on a device**. There are no semantic versions: CI publishes a debug-APK prerelease per push to `main` (tags `build-N`, last known `build-104` on 2026-09-03). New entries go under **Unreleased**.
 
 ## [Unreleased]
+### Added — 2026-12-30, voice service, branch `feature/nlp-stabilisation`, not deployed, not on a device
+- The voice service can understand a balance request spoken in Fon (optional; the app does not use it yet). Anything else in Fon, transfers included, is asked again and starts nothing.
+
 ### Fixed / Security — 2026-12-29, voice service, branch `feature/nlp-stabilisation`, not deployed, not on a device
 - The voice service no longer says an operation is "réussi", "effectué" or "accepté" when it has executed nothing: it says that the operation continues on the phone.
 - Transfers are no longer refused because of a fictitious 50,000 F balance, and that balance is no longer announced.
