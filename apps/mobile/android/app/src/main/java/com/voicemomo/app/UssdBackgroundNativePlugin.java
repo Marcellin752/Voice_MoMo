@@ -48,9 +48,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
     @PluginMethod
     public void executeUssd(PluginCall call) {
         String ussdCode = call.getString("code");
-        Log.i("UssdBackground", "📥 Appel executeUssd avec: " + ussdCode);
-        Log.i("UssdBackground", "📥 Code length: " + (ussdCode != null ? ussdCode.length() : "null"));
-        Log.i("UssdBackground", "📥 Code bytes: " + (ussdCode != null ? ussdCode.getBytes().length : "null"));
         
         if (ussdCode == null || ussdCode.isEmpty()) {
             call.reject("USSD code is missing");
@@ -85,7 +82,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
         }
 
         try {
-            Log.i("UssdBackground", "📞 Lancement appel direct ACTION_CALL: " + ussdCode);
             Intent intent = new Intent(Intent.ACTION_CALL);
             
             String finalCode = ussdCode;
@@ -116,7 +112,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
                 }
             }
             
-            Log.i("UssdBackground", "📡 URI générée via fromParts: " + intent.getDataString());
             
             getContext().startActivity(intent);
             call.resolve();
@@ -148,7 +143,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
             return;
         }
         String cleanCode = ussdCode.trim();
-        Log.i("UssdBackground", "📡 [START] Envoi USSD silencieux: " + cleanCode);
         
         TelephonyManager tm = TelephonyUssdHelper.getTelephonyManagerForCellular(getContext());
         if (tm == null) {
@@ -164,7 +158,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
             TelephonyManager.UssdResponseCallback responseCallback = new TelephonyManager.UssdResponseCallback() {
                 @Override
                 public void onReceiveUssdResponse(TelephonyManager telephonyManager, String request, CharSequence response) {
-                    Log.i("UssdBackground", "✅ Réponse reçue: " + response);
                     JSObject ret = new JSObject();
                     ret.put("status", "success");
                     ret.put("type", "response");
@@ -197,12 +190,6 @@ public class UssdBackgroundNativePlugin extends Plugin {
                 }
             };
             
-            Log.i("UssdBackground", "📡 [DEBUG] Envoi du code USSD: " + cleanCode);
-            Log.i("UssdBackground", "📡 [DEBUG] Longueur du code: " + cleanCode.length());
-            for (int i = 0; i < cleanCode.length(); i++) {
-                char c = cleanCode.charAt(i);
-                Log.i("UssdBackground", "    [" + i + "] = '" + c + "' (ASCII: " + (int)c + ")");
-            }
             tm.sendUssdRequest(cleanCode, responseCallback, handler);
             Log.d("UssdBackground", "📨 Requête envoyée au système Android");
             

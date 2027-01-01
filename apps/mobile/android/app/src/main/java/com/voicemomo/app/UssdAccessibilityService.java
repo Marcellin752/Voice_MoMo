@@ -41,7 +41,6 @@ public class UssdAccessibilityService extends AccessibilityService {
 
     private void processUssdDialog(AccessibilityNodeInfo nodeInfo) {
         String ussdText = extractText(nodeInfo, new StringBuilder()).toString();
-        Log.d(TAG, "USSD Text Intercepted: " + ussdText);
 
         // NOUVEAU: Gestion du dialogue "Numero invalide, ajoutez 01 au debut..."
         if (ussdText.toLowerCase().contains("invalide") && ussdText.toLowerCase().contains("01")) {
@@ -52,7 +51,6 @@ public class UssdAccessibilityService extends AccessibilityService {
                     Bundle arguments = new Bundle();
                     arguments.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, pendingRecipient);
                     inputNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments);
-                    Log.d(TAG, "Recipient number injected: " + pendingRecipient);
                     
                     // Petit délai avant de cliquer sur Send pour s'assurer que le texte est bien inséré
                     try { Thread.sleep(300); } catch (InterruptedException e) {}

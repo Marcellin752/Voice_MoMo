@@ -26,7 +26,10 @@ function formatUssdFailureMessage(e: unknown, e2: unknown): string {
 const AccessibilityPlugin = registerPlugin<AccessibilityPluginInterface>('AccessibilityPlugin');
 const UssdBackground = registerPlugin<UssdBackgroundPlugin>('UssdBackground');
 
+import { unknownOutcome } from '../../utils/transferOutcome';
+
 export enum TransactionState {
+    UNKNOWN = 'UNKNOWN',
     INIT,
     WAITING_ACCESSIBILITY_PERMISSION,
     RESOLVING_CONTACT,
@@ -385,10 +388,7 @@ export class MoMoTransactionEngine {
             if (success) {
                 this.updateState(TransactionState.SUCCESS, detail);
             } else if (this.state !== TransactionState.SUCCESS) {
-                this.updateState(TransactionState.SUCCESS, {
-                    ...detail,
-                    balanceUnknown: true,
-                });
+                this.updateState(TransactionState.UNKNOWN, detail);
             }
             this.cleanup();
         };
@@ -499,12 +499,7 @@ export class MoMoTransactionEngine {
         // mettre à jour le solde quand un SMS arrive plus tard.
         smsTimeoutId = setTimeout(() => {
             console.warn('⏱️ [SMS_CONFIRM] Timeout 45s — aucun SMS MTN reçu.');
-            // UX Fix #4: Message clair sur le timeout - pas de fausse confirmation
-            finish(false, {
-                success: false,
-                message: 'Je n\'ai pas reçu de confirmation de MTN. L\'argent n\'a probablement PAS été envoyé. Voulez-vous réessayer ?',
-                timeout: true,
-            });
+            finish(false, unknownOutcome());
         }, SMS_TIMEOUT_MS);
     }
 

@@ -2,6 +2,7 @@
   "appId": "com.voicemomo.app",
   "appName": "Voice MoMo",
   "webDir": "dist",
+  "loggingBehavior": "none",
   "server": {
     "androidScheme": "http",
     "cleartext": true

@@ -85,7 +85,13 @@ export default function HomeScreen() {
 
     // Écouter les confirmations de transaction de l'engine USSD
     const onTransactionComplete = (e: Event) => {
-      const { success, message, balance: newBalance } = (e as CustomEvent).detail || {};
+      const { success, message, balance: newBalance, timeout } = (e as CustomEvent).detail || {};
+      // Résultat inconnu : l'utilisateur cible ne lit pas, on le dit aussi à voix haute.
+      if (timeout && message) {
+        import('@capacitor-community/text-to-speech')
+          .then(({ TextToSpeech }) => TextToSpeech.speak({ text: message, lang: 'fr-FR' }))
+          .catch((err) => console.warn('TTS indisponible', err));
+      }
       if (success) {
         // UX Fix #16: Message de succès clair et distinct
         toast.success(message || '✅ Transaction réussie !', { 
