@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Outlet, NavLink } from "react-router";
+import { getVoiceLanguage, setVoiceLanguage } from '../utils/voiceLanguage';
 import { Home, ArrowLeftRight, Settings, Users, Mic } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -48,6 +50,13 @@ export default function Layout() {
     }
   };
 
+  const [voiceLanguage, setLanguage] = useState(getVoiceLanguage);
+  const toggleLanguage = () => {
+    const next = voiceLanguage === 'fr' ? 'fon' : 'fr';
+    setVoiceLanguage(next);
+    setLanguage(next);
+  };
+
   const hint =
     status === 'awaiting_pin'
       ? 'Saisissez le PIN sur le clavier (jamais à voix haute).'
@@ -88,7 +97,15 @@ export default function Layout() {
           )}
         </AnimatePresence>
 
-        <div className="flex flex-col items-center pointer-events-auto shrink-0">
+        <div className="flex flex-col items-center gap-2 pointer-events-auto shrink-0">
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            aria-label={voiceLanguage === 'fr' ? 'Passer la voix en fon' : 'Passer la voix en français'}
+            className="px-3 py-1 rounded-full text-xs font-bold bg-[#FFCC00] text-[#004F71] shadow cursor-pointer"
+          >
+            {voiceLanguage === 'fr' ? 'FR' : 'Fɔn'}
+          </button>
           <motion.button
             onClick={handleMicClick}
             whileTap={{ scale: 0.92 }}

@@ -25,6 +25,7 @@ import {
 } from '../services/voiceBiometric.service';
 import { buildTransferConfirmSpeech } from '../utils/speakableName';
 import { NlpRequestError, requestNlp, warmUpNlp } from '../utils/nlpClient';
+import { getVoiceLanguage, type FonClip } from '../utils/voiceLanguage';
 
 type AssistantStatus =
   | 'idle'
@@ -260,14 +261,15 @@ export function useVoiceAssistantNLP(
    * (écran figé après « oui »). La lecture est donc bornée par l'interruption ET par un délai
    * proportionnel au texte.
    */
-  const speakFeedback = async (text: string): Promise<boolean> => {
+  const speakFeedback = async (text: string, fonClip?: FonClip): Promise<boolean> => {
     const epoch = speechEpochRef.current;
     let interrupted = false;
     let signalInterrupt: () => void = () => {};
     const interruptPromise = new Promise<void>((resolve) => {
       signalInterrupt = () => { interrupted = true; resolve(); };
     });
-    const maxMs = Math.min(20000, Math.max(3000, text.length * 90));
+    const clip = fonClip && getVoiceLanguage() === 'fon' ? new Audio(`/fon/${fonClip}.mp3`) : null;
+    const maxMs = clip ? 20000 : Math.min(20000, Math.max(3000, text.length * 90));
     const timeoutPromise = new Promise<void>((resolve) => setTimeout(resolve, maxMs));
 
     const run = async () => {
@@ -277,6 +279,19 @@ export function useVoiceAssistantNLP(
         const native = (async () => {
           const { TextToSpeech } = await import('@capacitor-community/text-to-speech');
           await TextToSpeech.stop().catch(() => {});
+          if (clip) {
+            try {
+              await new Promise<void>((resolve, reject) => {
+                clip.onended = () => resolve();
+                clip.onerror = () => reject(new Error('clip fon absent'));
+                clip.play().catch(reject);
+              });
+              return;
+            } catch {
+              // Phrase pas encore enregistrée : on la dit en français.
+              if (interrupted) return;
+            }
+          }
           await TextToSpeech.speak({
             text: text,
             lang: 'fr-FR',
@@ -288,6 +303,7 @@ export function useVoiceAssistantNLP(
         })();
         native.catch(() => {}); // évite un « unhandled rejection » si l'échec arrive après l'interruption
         await Promise.race([native, interruptPromise, timeoutPromise]);
+        clip?.pause();
       } catch (e) {
         if (interrupted) return;
         console.warn('⚠️ [TTS] Fallback Web Speech API', e);
@@ -547,7 +563,7 @@ export function useVoiceAssistantNLP(
       const pinMsg = 'Pour consulter votre solde à jour, saisissez votre code PIN MTN sur le clavier (ne le dictez pas).';
       setPinPrompt(pinMsg);
       setFeedback(pinMsg);
-      speakFeedback('Saisissez votre code PIN MTN sur le clavier pour consulter le solde.');
+      speakFeedback('Saisissez votre code PIN MTN sur le clavier pour consulter le solde.', 'pin');
       return;
     }
 
@@ -556,7 +572,7 @@ export function useVoiceAssistantNLP(
     const pinMsg = `Transfert de ${Number(amount).toLocaleString('fr-FR')} francs à ${recipient}. Saisissez votre code PIN MTN sur le clavier.`;
     setPinPrompt(pinMsg);
     setFeedback(pinMsg);
-    speakFeedback('Saisissez votre code PIN MTN sur le clavier pour confirmer.');
+    speakFeedback('Saisissez votre code PIN MTN sur le clavier pour confirmer.', 'pin');
   }, [updateStatus]);
 
   const triggerUSSD = useCallback(async (intent: string, data: any) => {
@@ -662,6 +678,8 @@ export function useVoiceAssistantNLP(
       beginProcessingFeedback(NLP_PROCESSING_STEPS);
       const formData = new FormData();
       formData.append('audio_file', audioBlob, filename);
+      const voiceLanguage = getVoiceLanguage();
+      if (voiceLanguage === 'fon') formData.append('language', voiceLanguage);
       let response: Response;
       try {
         response = await requestNlp(nlpApiUrl, '/api/voice-command', {
@@ -680,6 +698,14 @@ export function useVoiceAssistantNLP(
         }
         throw e;
       }
+      if (response.status === 503 && voiceLanguage === 'fon') {
+        const msg = "Le fon n'est pas disponible pour le moment.";
+        endProcessingFeedback();
+        updateStatus('error');
+        setFeedback(msg);
+        speakFeedback(msg, 'unavailable');
+        return;
+      }
       if (!response.ok) {
         throw new Error(`Erreur backend: ${response.status}`);
       }
@@ -693,7 +719,7 @@ export function useVoiceAssistantNLP(
       if (captureStatus === 'awaiting_pin') {
         updateStatus('awaiting_pin');
         setFeedback('Utilisez le clavier pour saisir votre PIN. Ne le dictez jamais.');
-        speakFeedback('Utilisez le clavier pour votre code PIN.');
+        speakFeedback('Utilisez le clavier pour votre code PIN.', 'pin');
         return;
       }
 
@@ -820,7 +846,7 @@ export function useVoiceAssistantNLP(
             autoRetryRef.current += 1;
             updateStatus('error');
             if (result.audio_base64) await playAudioResponse(result.audio_base64);
-            else await speakFeedback(feedbackMsg);
+            else await speakFeedback(feedbackMsg, 'unknown');
             if (epoch !== cancelEpochRef.current) return;
             setFeedback("J'écoute à nouveau...");
             startListeningRef.current?.(true);
@@ -830,7 +856,7 @@ export function useVoiceAssistantNLP(
           if (!notUnderstood) autoRetryRef.current = 0;
           updateStatus(notUnderstood ? 'error' : 'success');
           if (result.audio_base64) await playAudioResponse(result.audio_base64);
-          else speakFeedback(feedbackMsg);
+          else speakFeedback(feedbackMsg, notUnderstood ? 'unknown' : undefined);
           // UX Fix #13: Délai plus long pour lire le message
           setTimeout(() => { if (statusRef.current === 'success' || statusRef.current === 'error') updateStatus('idle'); }, 8000);
         }
