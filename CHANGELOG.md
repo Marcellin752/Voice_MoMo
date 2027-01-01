@@ -5,6 +5,13 @@ User-oriented, newest first. Categories: **Added · Changed · Fixed · Removed 
 **Provenance:** reconstructed on 2026-10-31 from git commit subjects (the repo has no earlier changelog). Dates are commit dates. Entries describe what the commits say; they were **not re-verified on a device**. There are no semantic versions: CI publishes a debug-APK prerelease per push to `main` (tags `build-N`, last known `build-104` on 2026-09-03). New entries go under **Unreleased**.
 
 ## [Unreleased]
+### Security — 2027-01-01, app and backend (not tested on a device)
+- The Android app no longer writes USSD codes (including the balance PIN), USSD replies or recipient numbers to the device logs (T-003).
+- Login endpoints are limited to 10 attempts per phone number and 60 per IP address per 15 minutes (T-005).
+
+### Changed — 2027-01-01
+- Without an MTN confirmation SMS the app now says it does not know whether the money left and asks to check the balance first, shown and spoken (T-031).
+- FR / Fɔn button above the microphone. Fon covers the balance only; recorded Fon phrases play when present (`apps/mobile/public/fon/`).
 ### Added — 2026-11-15, Village de l’Innovation (distribution)
 - Page d’installation publique (QR) : https://voice-momo-backend-2qy2.onrender.com/installer/ — téléchargement Android, étapes en français, avertissements (pas d’iPhone, sources inconnues, argent réel via USSD). Servie par le backend (`/installer`).
 - Release stable `village-2026` pour l’APK de démo (URL fixe pour le stand) ; checklist stand dans `docs/BUILD_APK.md`.

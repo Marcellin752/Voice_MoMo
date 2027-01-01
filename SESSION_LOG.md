@@ -233,3 +233,9 @@ Entry template: **Date · Objective · Work completed · Files modified · Decis
 - **Verified after push [Ran]:** `GET https://voice-momo-backend-2qy2.onrender.com/installer/` → 200 (page FR) ; `/installer/qr.png` → 200 ; release `village-2026` APK → 302 download. GitHub Pages reste optionnel (Settings → Pages → GitHub Actions).
 - **Outstanding:** `SHOW_OTP_WHEN_SMS_FAILS` sur Render (teammate) ; imprimer le QR ; test téléphone stand avant ouverture.
 - **Recommended next action:** imprimer `docs/installer/print-qr.html`, installer l’APK `village-2026` sur les 2–3 téléphones du stand, cocher la checklist dans `docs/BUILD_APK.md`.
+
+## 2027-01-01 — Laurince's part of the stabilisation + Fon sprint (branch `feature/app-stabilisation`)
+- **Objective:** S2–S5 and the app side of Fon from `docs/CAHIER_STABILISATION_FON.md`, alongside `feature/nlp-stabilisation`.
+- **Work completed:** log removal + Capacitor `loggingBehavior: none` (debug builds otherwise log every plugin call with its arguments); unknown transfer outcome; auth rate limit; CI `test` job before the APK; FR/Fɔn toggle, `language=fon`, Fon clip playback with French fallback.
+- **Tests [Ran]:** mobile 19 pass (Node 22.24.0); Vite build; backend `tsc` + Jest 31 pass. Java not compiled (no Android SDK on this machine). Nothing tested on a device.
+- **Outstanding:** S1 (remove `SHOW_OTP_WHEN_SMS_FAILS` on Render); record the three Fon clips; Fon number assembly waits for a native speaker; device check of logs, timeout message and toggle.
