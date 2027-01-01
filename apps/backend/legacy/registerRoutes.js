@@ -11,6 +11,7 @@ function registerLegacyRoutes(app) {
   const transactionsRoutes = require("./routes/transactions.routes");
   const voiceRoutes = require("./routes/voice.routes");
   const mmiRoutes = require("./routes/mmi.routes");
+  const { authRateLimit } = require("./middleware/authRateLimit");
 
   app.get("/health", (req, res) => {
     res.json({ status: "ok", service: "voicemomo-backend" });
@@ -38,7 +39,9 @@ function registerLegacyRoutes(app) {
     );
   }
 
-  app.use("/api/auth", authRoutes);
+  // Derrière le proxy de Render, sans ceci tous les clients partagent la même adresse IP.
+  if (process.env.RENDER) app.set("trust proxy", 1);
+  app.use("/api/auth", authRateLimit(), authRoutes);
   app.use("/api/users", usersRoutes);
   app.use("/api/transactions", transactionsRoutes);
   app.use("/api/voice", voiceRoutes);
