@@ -3,10 +3,39 @@ name: Build Android APK
 on:
   push:
     branches: [ main ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Backend tests
+        working-directory: apps/backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx tsc --noEmit
+          npm test
+      - name: NLP tests
+        working-directory: apps/nlp
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -q -p no:cacheprovider tests/
+      - name: Mobile tests
+        working-directory: apps/mobile
+        run: npm test
+
   build:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
